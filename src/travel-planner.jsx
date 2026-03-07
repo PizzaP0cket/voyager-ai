@@ -1,14 +1,4 @@
 import { useState, useEffect, useRef } from "react";
-
-import { GoogleGenerativeAI } from "@google/generative-ai";
-
-const geminiAPIKey = import.meta.env.VITE_GEMINI_API_KEY;
-const genAI = new GoogleGenerativeAI(geminiAPIKey);
-const model = genAI.getGenerativeModel({
-    model: "gemini-3.1-flash-lite-preview"
-});
-console.log(geminiAPIKey)
-
 const GOOGLE_FONTS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap');`;
 
 const DAY_COLORS = ["#f5a623", "#4f9cf9", "#34d399", "#e879f9", "#fb7185"];
@@ -658,25 +648,18 @@ export default function TravelPlanner() {
 
     const generateItinerary = async () => {
         if (!destination.trim()) return;
-        setLoading(true); setItinerary(null);
+        setLoading(true);
+        setItinerary(null);
         const numDays = (startDate && endDate)
             ? Math.max(1, Math.min(7, Math.round((new Date(endDate) - new Date(startDate)) / 86400000)))
             : 1;
 
         try {
-            const res = {
-                json: async () => {
-                    const result = await model.generateContent(
-                        //const res = await fetch("https://api.anthropic.com/v1/messages", {
-                        //    method: "POST",
-                        //    headers: { "Content-Type": "application/json" },
-                        //    body: JSON.stringify({
-                        //        model: "claude-sonnet-4-20250514",
-                        //        max_tokens: 4000,
-                        //        messages: [{
-                        //            role: "user",
-                        //            content: 
-                        `Create a ${numDays}-day travel itinerary for ${destination}.
+            const response = await fetch('/api/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    prompt: `Create a ${numDays}-day travel itinerary for ${destination}.
 ${accommodation ? `Starting from: ${accommodation}` : ""}
 Interests: ${interests.length ? interests.join(", ") : "general sightseeing"}
 Transport: ${transport}, Budget: ${budget}
@@ -702,67 +685,48 @@ Each activity object must have exactly these fields:
 }
 
 ${numDays > 1 ? `Generate exactly ${numDays} days with 5-7 activities each.` : "Generate 5-7 activities."}`
-                    );
+                })
+            });
 
-                    return {
-                        content: [
-                            {
-                                text: result.response.text()
-                            }
-                        ]
-                    };
-                }
-            };
-            const data = await res.json();
-            const txt = data.content.map(c => c.text || "").join("").replace(/```json|```/g, "").trim();
+            const data = await response.json();
+            const txt = data.text.replace(/```json|```/g, "").trim();
             const raw = JSON.parse(txt);
             setLoading(false);
             const final = await geocodeItinerary(raw, accommodation);
             setItinerary(final);
+
         } catch (err) {
             console.error(err);
             setLoading(false);
         }
-        setActiveDay(0); setSidebarOpen(false);
+
+        setActiveDay(0);
+        setSidebarOpen(false);
     };
 
     const regenerate = async () => {
-        if (!itinerary) return; setLoading(true);
+        if (!itinerary) return;
+        setLoading(true);
         const locked = itinerary.days[activeDay].filter(a => a.locked);
         try {
-            const res = {
-                json: async () => {
-                    const result = await model.generateContent(
-                        //const res = await fetch("https://api.anthropic.com/v1/messages", {
-                        //    method: "POST",
-                        //    headers: { "Content-Type": "application/json" },
-                        //    body: JSON.stringify({
-                        //        model: "claude-sonnet-4-20250514",
-                        //        max_tokens: 1500,
-                        //        messages: [{
-                        //            role: "user",
-                        //            content: 
-                        `Regenerate Day ${activeDay + 1} itinerary for ${itinerary.city}.
+            const response = await fetch('/api/regenerate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    prompt: `Regenerate Day ${activeDay + 1} itinerary for ${itinerary.city}.
 ${locked.length ? `Locked activities (keep exact times): ${locked.map(a => `${a.name} at ${a.time}`).join(", ")}` : ""}
 Interests: ${interests.join(", ")}, Transport: ${transport}, Budget: ${budget}
 Starting from: ${itinerary.accommodation || itinerary.city}
 
 Return ONLY a JSON array (no markdown): [{id,time,name,type,duration,cost,indoor,desc}]`
-                    );
+                })
+            });
 
-                    return {
-                        content: [
-                            {
-                                text: result.response.text()
-                            }
-                        ]
-                    };
-                }
-            };
-            const data = await res.json();
-            const txt = data.content.map(c => c.text || "").join("").replace(/```json|```/g, "").trim();
+            const data = await response.json();
+            const txt = data.text.replace(/```json|```/g, "").trim();
             const parsed = JSON.parse(txt);
             const merged = [...locked, ...parsed.filter(a => !locked.find(l => l.name === a.name))];
+
             setGeocoding(true);
             const geocoded = [];
             for (const act of merged) {
@@ -771,8 +735,10 @@ Return ONLY a JSON array (no markdown): [{id,time,name,type,duration,cost,indoor
                 geocoded.push({ ...act, coord });
             }
             setGeocoding(false);
+
             const optimised = optimiseRoute(geocoded, itinerary.accommodationCoord);
             setItinerary(p => { const d = [...p.days]; d[activeDay] = optimised; return { ...p, days: d }; });
+
         } catch {
             setItinerary(p => {
                 const d = [...p.days];

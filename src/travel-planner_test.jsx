@@ -7,7 +7,6 @@ const genAI = new GoogleGenerativeAI(geminiAPIKey);
 const model = genAI.getGenerativeModel({
     model: "gemini-3.1-flash-lite-preview"
 });
-console.log(geminiAPIKey)
 
 const GOOGLE_FONTS = `@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap');`;
 
