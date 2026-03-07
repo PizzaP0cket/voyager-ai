@@ -751,7 +751,7 @@ Return ONLY a JSON array (no markdown): [{id,time,name,type,duration,cost,indoor
     };
 
     const currentDay = itinerary?.days?.[activeDay] || [];
-    const totalCost = currentDay.filter(a => !a.removed).reduce((s, a) => { const m = a.cost?.match(/[\d.]+/); return s + (m ? +m[0] : 0); }, 0);
+    const totalCost = currentDay.filter(a => !a.removed).reduce((s, a) => { const m = String(a.cost ?? '').match(/[\d.]+/); return s + (m ? +m[0] : 0); }, 0);
 
     const css = `
     ${GOOGLE_FONTS}
@@ -1076,7 +1076,7 @@ Return ONLY a JSON array (no markdown): [{id,time,name,type,duration,cost,indoor
                                                                                 placeholder="0.00"
                                                                                 style={{ width: 80, padding: '2px 5px', minHeight: 'auto', fontSize: 11 }}
                                                                                 autoFocus
-                                                                                defaultValue={act.cost === "Free" ? "" : act.cost.replace('€', '')}
+                                                                                defaultValue={act.cost === "Free" ? "" : String(act.cost ?? "").replace('€', '')}
                                                                                 onBlur={(e) => updateCost(activeDay, act.id, e.target.value)}
                                                                                 onKeyDown={(e) => e.key === "Enter" && updateCost(activeDay, act.id, e.target.value)}
                                                                             />
@@ -1132,36 +1132,36 @@ Return ONLY a JSON array (no markdown): [{id,time,name,type,duration,cost,indoor
 
                             <div className="modal-grid">
                                 <div className="modal-full">
-                                    <div className="modal-lbl">📍 Name / Place</div>
+                                    <div className="modal-lbl">Name / Place</div>
                                     <input className="inp ni" style={{ textAlign: 'left' }} placeholder="e.g. Tower Bridge" value={manualForm.name} onChange={e => setManualForm({ ...manualForm, name: e.target.value })} />
                                 </div>
                                 <div>
-                                    <div className="modal-lbl">🕒 Time</div>
+                                    <div className="modal-lbl">Time</div>
                                     <input type="time" className="inp ni" value={manualForm.time} onChange={e => setManualForm({ ...manualForm, time: e.target.value })} />
                                 </div>
                                 <div>
-                                    <div className="modal-lbl">⏱️ Duration</div>
+                                    <div className="modal-lbl">Duration</div>
                                     <input className="inp ni" placeholder="e.g. 1.5h" value={manualForm.duration} onChange={e => setManualForm({ ...manualForm, duration: e.target.value })} />
                                 </div>
                                 <div>
-                                    <div className="modal-lbl">💶 Cost</div>
+                                    <div className="modal-lbl">Cost</div>
                                     <input type="number" step="1" className="inp ni" placeholder="0.00" value={manualForm.cost} onChange={e => setManualForm({ ...manualForm, cost: e.target.value })} />
                                 </div>
                                 <div>
-                                    <div className="modal-lbl">🏷️ Type</div>
+                                    <div className="modal-lbl">Type</div>
                                     <select className="inp ni" style={{ appearance: 'none' }} value={manualForm.type} onChange={e => setManualForm({ ...manualForm, type: e.target.value })}>
                                         {Object.keys({ museum: "🏛️", park: "🌿", food: "🍽️", "local-food": "🥘", nightlife: "🌙", "hidden-gem": "💎", arts: "🎭" }).map(t => <option key={t} value={t}>{t}</option>)}
                                     </select>
                                 </div>
                                 <div className="modal-full">
-                                    <div className="modal-lbl">🏠 Environment</div>
+                                    <div className="modal-lbl">Environment</div>
                                     <div className="row">
                                         <button className={`tbtn ${manualForm.indoor ? "on" : ""}`} onClick={() => setManualForm({ ...manualForm, indoor: true })}>🏠 Indoor</button>
                                         <button className={`tbtn ${!manualForm.indoor ? "on" : ""}`} onClick={() => setManualForm({ ...manualForm, indoor: false })}>🌿 Outdoor</button>
                                     </div>
                                 </div>
                                 <div className="modal-full">
-                                    <div className="modal-lbl">📝 Description</div>
+                                    <div className="modal-lbl">Description</div>
                                     <textarea
                                         className="inp ni"
                                         style={{ textAlign: 'left', minHeight: '80px', paddingTop: '10px', resize: 'none' }}
